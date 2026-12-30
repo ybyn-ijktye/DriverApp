@@ -8,6 +8,12 @@ export type Profile = {
   /** Only an approved, active profile may trade; every other state is "on hold". */
   canOperate: boolean;
   reviewNote?: string;
+  /** password | google | phone: how the account was created. Only on `GET /me`. */
+  provider?: string;
+  /** 10 digits. Only on `GET /me`. */
+  phoneNumber?: string;
+  /** Whether deleting the account asks for the password. Only on `GET /me`. */
+  hasPassword?: boolean;
 };
 
 export type AuthState = {

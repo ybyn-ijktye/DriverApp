@@ -20,6 +20,9 @@ export const phoneOtpAvailable = true;
 const testNumbers = (process.env.EXPO_PUBLIC_OTP_TEST_NUMBERS ?? '').split(',').map((n) => n.trim()).filter(Boolean);
 
 
+/** Instant verification proves the number without a code, but sign-in here always needs the typed OTP. */
+const noSmsMessage = 'No OTP was sent because this phone confirmed the number by itself. Wait a minute and try again.';
+
 export async function sendOtp(phone: string): Promise<OtpChallenge> {
   // Loaded lazily so a build without the native module (Expo Go) can still open the app.
   let auth: typeof import('@react-native-firebase/auth');
@@ -31,15 +34,46 @@ export async function sendOtp(phone: string): Promise<OtpChallenge> {
   }
   startAppCheck();
   const e164 = toE164(phone);
-  auth.getAuth().settings.appVerificationDisabledForTesting = testNumbers.includes(e164);
-  const confirmation = await auth.signInWithPhoneNumber(auth.getAuth(), e164);
+  const firebaseAuth = auth.getAuth();
+  firebaseAuth.settings.appVerificationDisabledForTesting = testNumbers.includes(e164);
+  // Not `signInWithPhoneNumber`: on Android it signs the number in by itself whenever Play services verifies
+  // it (instantly with no SMS, or by reading the SMS), creating the Firebase user before anyone types a code.
+  // `verifyPhoneNumber` only reports what happened; nobody is signed in until the code checks out.
+  /** The code Android read from the SMS, kept for a screen that subscribes after it arrived. */
+  let readCode: string | null = null;
+  const readers = new Set<(code: string) => void>();
+  const verificationId = await new Promise<string>((resolve, reject) => {
+    let sent = false;
+    auth.verifyPhoneNumber(firebaseAuth, e164).on(
+      'state_changed',
+      (snapshot) => {
+        if (snapshot.state === auth.PhoneAuthState.CODE_SENT && snapshot.verificationId) {
+          sent = true;
+          resolve(snapshot.verificationId);
+        } else if (snapshot.state === auth.PhoneAuthState.AUTO_VERIFIED) {
+          // After the SMS went out: Play services read it (SMS Retriever). The code goes to the screen, which
+          // checks it through `confirm` exactly as if it had been typed.
+          if (sent && snapshot.code) {
+            readCode = snapshot.code;
+            readers.forEach((listener) => listener(snapshot.code as string));
+          }
+          // Before any code went out: Android's instant verification, which sends no SMS at all.
+          else if (!sent) reject(new Error(noSmsMessage));
+        }
+      },
+      reject,
+    );
+  });
   return {
     async confirm(code) {
-      const credential = await confirmation.confirm(code.trim());
-      // Android can finish sign-in on its own (auto-retrieval) and confirm() then resolves null.
-      const user = credential?.user ?? auth.getAuth().currentUser;
-      if (!user) throw new Error('Could not complete sign-in. Try again.');
+      const credential = auth.PhoneAuthProvider.credential(verificationId, code.trim());
+      const { user } = await auth.signInWithCredential(firebaseAuth, credential);
       return user.getIdToken();
+    },
+    onCodeRead(listener) {
+      if (readCode) listener(readCode);
+      readers.add(listener);
+      return () => void readers.delete(listener);
     },
   };
 }

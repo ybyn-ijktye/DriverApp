@@ -1,7 +1,8 @@
+import { File as DeviceFile } from 'expo-file-system';
 import { Platform } from 'react-native';
 
 import { apiRequest, type Envelope } from '@/api/client';
-import { errorMessage } from '@/api/errors';
+import { safely } from '@/api/errors';
 import { unregisterDevice } from '@/lib/push';
 import {
   googleLoginMutation,
@@ -44,15 +45,6 @@ export function useSession(): Session {
   };
 }
 
-/** Awaits an API call and throws a plain Error whose message is safe to show. */
-async function run<T>(promise: Promise<T>): Promise<T> {
-  try {
-    return await promise;
-  } catch (e) {
-    throw new Error(errorMessage(e));
-  }
-}
-
 const { dispatch } = store;
 
 export const signOut = async () => {
@@ -61,12 +53,16 @@ export const signOut = async () => {
   dispatch(signedOut());
 };
 
+/** What proves the driver is at the phone: the password, or a Firebase ID token from a Google or OTP sign-in just now. */
+export type DeleteProof = { password: string } | { idToken: string };
+
 /**
- * Deletes this driver's account on the server, then signs out. The server refuses (409) while an order or
- * delivery is still in progress, and the message says so. The server already removed this phone's push token.
+ * Deletes this driver's account on the server, then signs out. The server refuses (403) a wrong password or a
+ * stale sign-in, and (409) while an order or delivery is still in progress, and the message says so. The
+ * server already removed this phone's push token.
  */
-export async function deleteAccount() {
-  await run(apiRequest<Envelope<null>>('/drivers/me', { method: 'DELETE' }));
+export async function deleteAccount(proof: DeleteProof) {
+  await safely(apiRequest<Envelope<null>>('/drivers/me', { method: 'DELETE', body: proof }));
   queryClient.clear();
   dispatch(signedOut());
 }
@@ -86,7 +82,7 @@ export async function restoreSession() {
 
 /** Re-reads the profile: how a held driver finds out they have been approved. */
 export async function refreshProfile() {
-  const profile = await run(queryClient.fetchQuery({ ...profileQuery, staleTime: 0 }));
+  const profile = await safely(queryClient.fetchQuery({ ...profileQuery, staleTime: 0 }));
   dispatch(profileLoaded(profile));
 }
 
@@ -95,22 +91,22 @@ function startSession({ token, ...profile }: Profile & { token: string }) {
 }
 
 export async function signIn(email: string, password: string) {
-  startSession(await run(runMutation(loginMutation, { email, password })));
+  startSession(await safely(runMutation(loginMutation, { email, password })));
 }
 
 /** With `phoneIdToken` (from a text-message code for `phoneNumber`) the account's number is verified. */
 export async function register(input: { name: string; email: string; password: string; phoneNumber: string; phoneIdToken?: string }) {
-  startSession(await run(runMutation(registerMutation, input)));
+  startSession(await safely(runMutation(registerMutation, input)));
 }
 
 /** `idToken` is a Firebase ID token from Google sign-in. `phoneNumber` is kept when this creates the account. */
 export async function signInWithGoogle(idToken: string, phoneNumber?: string) {
-  startSession(await run(runMutation(googleLoginMutation, { idToken, phoneNumber })));
+  startSession(await safely(runMutation(googleLoginMutation, { idToken, phoneNumber })));
 }
 
 /** `idToken` is a Firebase phone-OTP ID token. `name` is used only when this creates the account. */
 export async function signInWithPhone(idToken: string, name?: string) {
-  startSession(await run(runMutation(phoneLoginMutation, { idToken, name })));
+  startSession(await safely(runMutation(phoneLoginMutation, { idToken, name })));
 }
 
 export type PickedFile = { uri: string; name: string; mimeType: string; file?: File };
@@ -121,12 +117,14 @@ export async function uploadDocument(picked: PickedFile) {
   if (Platform.OS === 'web') {
     form.append('file', picked.file ?? (await (await fetch(picked.uri)).blob()), picked.name);
   } else {
-    form.append('file', { uri: picked.uri, name: picked.name, type: picked.mimeType } as unknown as Blob);
+    // Expo's fetch can't send React Native's { uri, name, type } parts; it reads a file-system File instead.
+    // The picker's cached copy keeps the extension, so the File's name and type match what was picked.
+    form.append('file', new DeviceFile(picked.uri));
   }
-  return (await run(runMutation(uploadDocumentMutation, form))).url;
+  return (await safely(runMutation(uploadDocumentMutation, form))).url;
 }
 
 /** Sends the hosted URLs for review, then follows the new status. */
 export async function submitDocuments(documents: { kind: string; url: string }[]) {
-  dispatch(profileLoaded(await run(runMutation(submitDocumentsMutation, documents))));
+  dispatch(profileLoaded(await safely(runMutation(submitDocumentsMutation, documents))));
 }

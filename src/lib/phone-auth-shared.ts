@@ -3,6 +3,11 @@
 export type OtpChallenge = {
   /** Checks the code and resolves with a Firebase ID token. */
   confirm: (code: string) => Promise<string>;
+  /**
+   * Android only: calls `listener` with the code when the phone reads the OTP SMS by itself (Play services'
+   * SMS Retriever, which needs a Play-verified build). Returns the unsubscribe. Absent on the web.
+   */
+  onCodeRead?: (listener: (code: string) => void) => () => void;
 };
 
 /** A bare 10-digit number is taken as Indian; anything with a country code is kept as typed. */

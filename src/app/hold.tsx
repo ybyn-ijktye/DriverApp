@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 
 import { AppText } from '@/components/ui/app-text';
+import { DeleteAccountDialog } from '@/components/delete-account-dialog';
 import { DocumentsForm } from '@/components/documents-form';
 import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
@@ -10,7 +11,7 @@ import { IconBadge, type Tone } from '@/components/ui/icon-badge';
 import { Screen } from '@/components/ui/screen';
 import { palette, radii, space } from '@/constants/tokens';
 import { refreshProfile, signOut, useSession } from '@/data/session';
-import { confirmDeleteAccount } from '@/lib/delete-account';
+import { openPrivacyPolicy } from '@/lib/privacy-policy';
 
 const copy: Record<string, { title: string; body: string; icon: IconName; tone: Tone }> = {
   'pending-documents': {
@@ -43,6 +44,7 @@ export default function HoldScreen() {
   const { profileStatus, reviewNote, name } = useSession();
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [deleting, setDeleting] = useState(false);
   const needsDocuments = profileStatus === 'pending-documents' || profileStatus === 'rejected';
   const text = copy[profileStatus ?? ''] ?? copy['pending-documents'];
 
@@ -88,7 +90,9 @@ export default function HoldScreen() {
       {needsDocuments ? <DocumentsForm /> : null}
       <Button label="Check my status" variant={needsDocuments ? 'secondary' : 'primary'} onPress={check} loading={busy} />
       <Button label="Sign out" variant="secondary" onPress={() => void signOut()} disabled={busy} />
-      <Button label="Delete account" variant="ghost" onPress={confirmDeleteAccount} disabled={busy} />
+      <Button label="Delete account" variant="ghost" onPress={() => setDeleting(true)} disabled={busy} />
+      <Button label="Privacy policy" variant="ghost" onPress={openPrivacyPolicy} />
+      <DeleteAccountDialog visible={deleting} onClose={() => setDeleting(false)} />
     </Screen>
   );
 }

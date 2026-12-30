@@ -13,7 +13,7 @@ export const queryClient = new QueryClient({
       staleTime: 30_000,
       gcTime: 5 * 60_000,
       // Retry only what may be temporary: no connection, or a server error. A 4xx will not change.
-      retry: (failureCount, error) => failureCount < 2 && !(error instanceof ApiError && error.status >= 400 && error.status < 500),
+      retry: (failureCount, error) => failureCount < 2 && (!(error instanceof ApiError) || error.transient),
     },
     mutations: { retry: false },
   },

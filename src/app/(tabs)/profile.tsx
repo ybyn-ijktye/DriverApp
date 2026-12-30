@@ -3,6 +3,7 @@ import { useState } from 'react';
 import { Alert, Pressable, StyleSheet, View } from 'react-native';
 
 import { errorMessage } from '@/api/errors';
+import { DeleteAccountDialog } from '@/components/delete-account-dialog';
 import { AppText } from '@/components/ui/app-text';
 import { Avatar } from '@/components/ui/avatar';
 import { Button } from '@/components/ui/button';
@@ -14,7 +15,7 @@ import { SectionHeader } from '@/components/ui/section-header';
 import { formatMoney } from '@/config/app-config';
 import { palette, radii, space } from '@/constants/tokens';
 import { signOut, useSession } from '@/data/session';
-import { confirmDeleteAccount } from '@/lib/delete-account';
+import { openPrivacyPolicy } from '@/lib/privacy-policy';
 import { sendTestAlert } from '@/lib/push';
 import { useDashboard } from '@/hooks/use-driver';
 import { timeAgo } from '@/utils/time';
@@ -34,6 +35,7 @@ export default function ProfileScreen() {
   const { done, earnedMinor } = useDashboard();
   const { name, email } = useSession();
   const [testing, setTesting] = useState(false);
+  const [deleting, setDeleting] = useState(false);
 
   async function testAlerts() {
     setTesting(true);
@@ -126,7 +128,9 @@ export default function ProfileScreen() {
         </View>
       </Card>
       <Button label="Sign out" variant="danger" icon="logout" onPress={() => void signOut()} />
-      <Button label="Delete account" variant="ghost" onPress={confirmDeleteAccount} />
+      <Button label="Delete account" variant="ghost" onPress={() => setDeleting(true)} />
+      <DeleteAccountDialog visible={deleting} onClose={() => setDeleting(false)} />
+      <Button label="Privacy policy" variant="ghost" onPress={openPrivacyPolicy} />
     </Screen>
   );
 }

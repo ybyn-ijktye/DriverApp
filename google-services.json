@@ -14,6 +14,14 @@
       },
       "oauth_client": [
         {
+          "client_id": "812232499482-88umj5p65jg2gsbkp6oqth5g9t5s3jm1.apps.googleusercontent.com",
+          "client_type": 1,
+          "android_info": {
+            "package_name": "com.localmart.customer",
+            "certificate_hash": "06dd1dc7610964974078e46eca55820c2d79ff8c"
+          }
+        },
+        {
           "client_id": "812232499482-fjl09u85fvk89ugoe9lcpo1bsp5p90gk.apps.googleusercontent.com",
           "client_type": 1,
           "android_info": {
@@ -51,11 +59,35 @@
       },
       "oauth_client": [
         {
+          "client_id": "812232499482-audgi4gbhsknpi65kp7o3365sqigu7tl.apps.googleusercontent.com",
+          "client_type": 1,
+          "android_info": {
+            "package_name": "com.localmart.driver",
+            "certificate_hash": "7472d8559a41dd453a131bd4433c5239b0d696c2"
+          }
+        },
+        {
           "client_id": "812232499482-drsnq5hp9nnf93gqfb8f1tdi3e9p65po.apps.googleusercontent.com",
           "client_type": 1,
           "android_info": {
             "package_name": "com.localmart.driver",
             "certificate_hash": "0e1774bdc8b7e05aead3d13f89114eee081270c6"
+          }
+        },
+        {
+          "client_id": "812232499482-eivmjvgpme7tmgp2deo0eka1fj8fbmor.apps.googleusercontent.com",
+          "client_type": 1,
+          "android_info": {
+            "package_name": "com.localmart.driver",
+            "certificate_hash": "4435c2bf9410a5621480fee36d317955de8c139f"
+          }
+        },
+        {
+          "client_id": "812232499482-uj93165dh2e8io9t55qeec5e6lu0fq7n.apps.googleusercontent.com",
+          "client_type": 1,
+          "android_info": {
+            "package_name": "com.localmart.driver",
+            "certificate_hash": "dceb25f62a42d6291cd2774e957ea05f2579a916"
           }
         },
         {
@@ -87,6 +119,38 @@
         }
       },
       "oauth_client": [
+        {
+          "client_id": "812232499482-4vptrrc9ofapc9uc7odt7b5qu24hkbi5.apps.googleusercontent.com",
+          "client_type": 1,
+          "android_info": {
+            "package_name": "com.localmart.merchant",
+            "certificate_hash": "67ee997a54211e386c7b74ea7f9b9fc921273090"
+          }
+        },
+        {
+          "client_id": "812232499482-hb9bjccilvu136uo8h9bbcch83or07n7.apps.googleusercontent.com",
+          "client_type": 1,
+          "android_info": {
+            "package_name": "com.localmart.merchant",
+            "certificate_hash": "5e8f16062ea3cd2c4a0d547876baa6f38cabf625"
+          }
+        },
+        {
+          "client_id": "812232499482-ltnrtsiltvune5jeu2qsveis63oom560.apps.googleusercontent.com",
+          "client_type": 1,
+          "android_info": {
+            "package_name": "com.localmart.merchant",
+            "certificate_hash": "1052955bf03951fb1641d6da5b11ce7a771686b9"
+          }
+        },
+        {
+          "client_id": "812232499482-qbl3tn8p661kp7lkucbfu5m27j6durli.apps.googleusercontent.com",
+          "client_type": 1,
+          "android_info": {
+            "package_name": "com.localmart.merchant",
+            "certificate_hash": "4ba285c7e2e79aab9223596bb874f683ea72e92c"
+          }
+        },
         {
           "client_id": "812232499482-v2boel6rctf5c4ge9m7bd46ec9a4nal5.apps.googleusercontent.com",
           "client_type": 1,

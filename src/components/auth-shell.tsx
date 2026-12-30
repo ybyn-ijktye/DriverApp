@@ -3,13 +3,12 @@ import { StyleSheet, View } from "react-native";
 
 import { AppText } from "@/components/ui/app-text";
 import { Hero } from "@/components/ui/hero";
-import { Icon } from "@/components/ui/icon";
 import { Screen } from "@/components/ui/screen";
 import { palette, radii, space } from "@/constants/tokens";
 
 /**
- * The frame of the sign-in and sign-up screens: the green band with the app's mark, name and the
- * delivery rider artwork, and a white sheet pulled up over it that holds the screen's heading and form.
+ * The frame of the sign-in and sign-up screens: the green band with the app's name, and a white sheet
+ * pulled up over it that holds the screen's heading and form.
  */
 export function AuthShell({
   title,
@@ -24,10 +23,7 @@ export function AuthShell({
     <Screen
       top={
         <View style={styles.top}>
-          <Hero
-            overlap={space.section + space.xl}
-            art={require("../../assets/images/SignUpDriver.png")}
-          >
+          <Hero overlap={space.section + space.xl}>
             <View style={styles.brandText}>
               <AppText variant='hero' color='onBrand'>
                 Local Mart Delivery Partner

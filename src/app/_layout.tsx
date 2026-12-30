@@ -8,15 +8,18 @@ import {
   PlusJakartaSans_800ExtraBold,
   useFonts,
 } from '@expo-google-fonts/plus-jakarta-sans';
-import { DefaultTheme, Stack, ThemeProvider } from 'expo-router';
+import { DefaultTheme, Stack, ThemeProvider, type ErrorBoundaryProps } from 'expo-router';
 import * as SplashScreen from 'expo-splash-screen';
 import { useEffect } from 'react';
 import { QueryClientProvider } from '@tanstack/react-query';
 import { Provider } from 'react-redux';
+import { StyleSheet, View } from 'react-native';
 import { PersistGate } from 'redux-persist/integration/react';
 
 import { queryClient } from '@/api/query-client';
-import { palette, typography } from '@/constants/tokens';
+import { Button } from '@/components/ui/button';
+import { EmptyState } from '@/components/ui/empty-state';
+import { palette, space, typography } from '@/constants/tokens';
 import { restoreSession, useSession } from '@/data/session';
 import { persistor, store } from '@/store/store';
 
@@ -33,6 +36,24 @@ const navigationTheme = {
     border: palette.border,
   },
 };
+
+/**
+ * A screen that throws while rendering lands here instead of closing the app (a release build would
+ * otherwise show a blank screen). The providers are gone at this level, so it uses only plain UI kit pieces.
+ */
+export function ErrorBoundary({ error, retry }: ErrorBoundaryProps) {
+  useEffect(() => {
+    console.error('[driver] screen crashed', error);
+    void SplashScreen.hideAsync();
+  }, [error]);
+  return (
+    <View style={styles.crash}>
+      <EmptyState icon="warning" tone="danger" title="Something went wrong" body="This screen hit a problem. Your deliveries are safe on the server.">
+        <Button label="Try again" onPress={() => void retry()} />
+      </EmptyState>
+    </View>
+  );
+}
 
 export default function RootLayout() {
   return (
@@ -98,3 +119,7 @@ function RootNavigator() {
     </ThemeProvider>
   );
 }
+
+const styles = StyleSheet.create({
+  crash: { flex: 1, justifyContent: 'center', padding: space.gutter, backgroundColor: palette.bg },
+});

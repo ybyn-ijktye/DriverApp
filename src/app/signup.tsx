@@ -15,15 +15,16 @@ import { googleConfigured, useGoogleSignIn } from '@/data/google-auth';
 import { register, signInWithGoogle } from '@/data/session';
 import { useNow } from '@/hooks/use-now';
 import { otpErrorMessage, phoneOtpAvailable, sendOtp, type OtpChallenge } from '@/lib/phone-auth';
-import { emailError, nameError, phoneDigits, phoneError } from '@/lib/validation';
+import { openPrivacyPolicy } from '@/lib/privacy-policy';
+import { EMAIL_RE, emailError, nameError, PHONE_RE, phoneDigits, phoneError } from '@/lib/validation';
 
-const PHONE = /^[6-9]\d{9}$/;
-const EMAIL = /^\S+@\S+\.\S+$/;
+/** The server's rule (partner.controller: 6 to 128 characters), the same as MerchantApp's. */
+const passwordRules = [{ label: 'At least 6 characters', test: (p: string) => p.length >= 6 }];
 
-const passwordRules = [
-  { label: 'At least 8 characters', test: (p: string) => p.length >= 8 },
+/** Shown beside the rule for a stronger password, but never required: the button doesn't wait for them. */
+const passwordTips = [
   { label: 'One number', test: (p: string) => /\d/.test(p) },
-  { label: 'One letter', test: (p: string) => /[A-Za-z]/.test(p) },
+  { label: 'One letter', test: (p: string) => /\p{L}/u.test(p) },
 ];
 
 /** Firebase rejects with an `auth/...` code; those get the OTP wording, anything else its own message. */
@@ -57,9 +58,16 @@ export default function SignupScreen() {
 
   const needsCode = phoneOtpAvailable && !appConfig.useMockData;
   const resendIn = Math.max(0, Math.ceil((sentAt + RESEND_AFTER_MS - now) / 1000));
-  const phoneOk = PHONE.test(phone.trim());
+  const phoneOk = PHONE_RE.test(phone.trim());
   const passwordOk = passwordRules.every((r) => r.test(password));
-  const emailReady = name.trim() !== '' && nameError(name) === null && phoneOk && EMAIL.test(email.trim()) && passwordOk;
+  // Says why the button is off, so it is never greyed out without a reason.
+  const missing = [
+    name.trim() === '' || nameError(name) !== null ? 'your full name' : null,
+    EMAIL_RE.test(email.trim()) ? null : 'a valid email',
+    phoneOk ? null : 'a 10-digit mobile number',
+    passwordOk ? null : 'a password of at least 6 characters',
+  ].filter((m) => m !== null);
+  const emailReady = missing.length === 0;
   const details = () => ({ name: name.trim(), email: email.trim(), password, phoneNumber: phone.trim() });
 
   async function run(action: () => Promise<void>) {
@@ -153,7 +161,7 @@ export default function SignupScreen() {
             <TextField pill label="Full name" icon="user" value={name} onChangeText={setName} error={nameError(name)} maxLength={80} autoCapitalize="words" autoComplete="name" placeholder="Enter your full name" />
             <TextField pill label="Email" icon="mail" value={email} onChangeText={setEmail} error={emailError(email)} keyboardType="email-address" autoComplete="email" placeholder="you@example.com" />
             <TextField pill label="Phone number" icon="phone" value={phone} onChangeText={(t) => setPhone(phoneDigits(t))} error={phoneError(phone)} keyboardType="phone-pad" maxLength={10} autoComplete="tel" prefix="+91" placeholder="10 digit mobile number" />
-            <TextField pill label="Create password" icon="lock" value={password} onChangeText={setPassword} secureTextEntry autoComplete="new-password" placeholder="Create a password" />
+            <TextField pill label="Create password" icon="lock" value={password} onChangeText={setPassword} secureTextEntry autoComplete="new-password" maxLength={128} placeholder="Create a password" />
 
             <View style={styles.rules} accessibilityLabel="Password rules">
               {passwordRules.map((r) => {
@@ -167,6 +175,22 @@ export default function SignupScreen() {
                   </View>
                 );
               })}
+              <View style={styles.tips}>
+                <AppText variant="label" color="textMuted">
+                  Suggested for a stronger password:
+                </AppText>
+                {passwordTips.map((t) => {
+                  const met = t.test(password);
+                  return (
+                    <View key={t.label} style={styles.rule}>
+                      <Icon name="check-circle" size={14} color={met ? 'brand' : 'textFaint'} />
+                      <AppText variant="label" color={met ? 'brand' : 'textMuted'}>
+                        {t.label}
+                      </AppText>
+                    </View>
+                  );
+                })}
+              </View>
             </View>
 
             {error ? (
@@ -184,6 +208,11 @@ export default function SignupScreen() {
               disabled={!emailReady}
               onPress={() => void create()}
             />
+            {missing.length > 0 ? (
+              <AppText variant="caption" color="textMuted">
+                To continue, enter {missing.join(', ')}.
+              </AppText>
+            ) : null}
             {needsCode ? (
               <AppText variant="caption" color="textMuted">
                 We will send a one-time password (OTP) to your phone to confirm the number. Message and data rates may apply.
@@ -209,6 +238,8 @@ export default function SignupScreen() {
         </>
       )}
 
+      <Button label="Privacy policy" variant="ghost" disabled={busy} onPress={openPrivacyPolicy} />
+
       <Divider label="Already have an account?" />
       <Button pill label="Sign in to your account" variant="outline" leadingIcon="login" size="lg" disabled={busy} onPress={() => router.back()} />
     </AuthShell>
@@ -228,4 +259,5 @@ const styles = StyleSheet.create({
     backgroundColor: palette.brandTint,
   },
   rule: { flexDirection: 'row', alignItems: 'center', gap: space.xs },
+  tips: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', columnGap: space.md, rowGap: space.xs, width: '100%' },
 });
